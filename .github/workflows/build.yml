@@ -13,9 +13,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
-      - run: gradle assembleDebug --stacktrace
+      - name: Unzip and build
+        run: |
+          for z in *.zip; do [ -f "$z" ] && unzip -o "$z"; done
+          f=$(find . -name settings.gradle.kts | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          if [ -z "$f" ]; then echo "Project files not found"; ls -R; exit 1; fi
+          cd "$(dirname "$f")"
+          gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v6
         with:
           name: OrbitLauncher
-          path: app/build/outputs/apk/debug/*.apk
+          path: '**/app/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
